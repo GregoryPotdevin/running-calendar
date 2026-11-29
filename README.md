@@ -35,7 +35,7 @@ Le déploiement se fait automatiquement depuis GitHub à chaque push sur `main`.
 
 ### 3. Réglages du dépôt GitHub
 
-**Settings → Secrets and variables → Actions** :
+**Settings → Environments → production** (créer l'environnement s'il n'existe pas), ou à défaut **Settings → Secrets and variables → Actions** au niveau du dépôt :
 
 - onglet **Secrets** → *New repository secret* : `FIREBASE_SERVICE_ACCOUNT` = tout le contenu du fichier JSON. Supprime ensuite le fichier de ton ordinateur.
 - onglet **Variables** → *New repository variable*, une par valeur de `firebaseConfig` :
