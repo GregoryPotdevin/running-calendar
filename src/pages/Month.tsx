@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { EventCard } from '../components/EventCard';
 import { Icon } from '../components/Icon';
@@ -35,7 +35,32 @@ export default function Month() {
     return res;
   }, [cursor]);
 
-  const move = (n: number) => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() + n, 1));
+  const [anim, setAnim] = useState<'' | 'from-right' | 'from-left'>('');
+  const move = (n: number) => {
+    const next = new Date(cursor.getFullYear(), cursor.getMonth() + n, 1);
+    setCursor(next);
+    setAnim(n > 0 ? 'from-right' : 'from-left');
+    // jour sélectionné : aujourd'hui si on revient sur le mois courant, sinon le 1er du mois
+    const t = parseISODate(today);
+    setSel(t.getFullYear() === next.getFullYear() && t.getMonth() === next.getMonth() ? today : toISODate(next));
+  };
+
+  // Balayage horizontal sur la grille : gauche → mois suivant, droite → mois précédent
+  const touch = useRef<{ x: number; y: number; t: number } | null>(null);
+  const onTouchStart = (e: React.TouchEvent) => {
+    const p = e.touches[0];
+    touch.current = { x: p.clientX, y: p.clientY, t: Date.now() };
+  };
+  const onTouchEnd = (e: React.TouchEvent) => {
+    const start = touch.current;
+    touch.current = null;
+    if (!start) return;
+    const p = e.changedTouches[0];
+    const dx = p.clientX - start.x;
+    const dy = p.clientY - start.y;
+    // geste franchement horizontal, assez long, et pas trop lent (évite les faux positifs en scrollant)
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5 && Date.now() - start.t < 800) move(dx < 0 ? 1 : -1);
+  };
   const selRaces = byDate.get(sel) ?? [];
   const selDate = parseISODate(sel);
 
@@ -52,7 +77,14 @@ export default function Month() {
           <Icon name="back" className="flip" />
         </button>
       </div>
-      <div className="mgrid" role="grid" aria-label={`${MONTHS[cursor.getMonth()]} ${cursor.getFullYear()}`}>
+      <div
+        className="mgrid"
+        role="grid"
+        aria-label={`${MONTHS[cursor.getMonth()]} ${cursor.getFullYear()}`}
+        onTouchStart={onTouchStart}
+        onTouchEnd={onTouchEnd}
+      >
+        <div key={`${cursor.getFullYear()}-${cursor.getMonth()}`} className={`mgrid__weeks${anim ? ` mgrid__weeks--${anim}` : ''}`}>
         <div className="mgrid__row mgrid__row--head" role="row">
           {['L', 'M', 'M', 'J', 'V', 'SAM', 'DIM'].map((d, i) => (
             <span key={i} role="columnheader" className={i > 4 ? 'is-we' : ''}>
@@ -88,6 +120,7 @@ export default function Month() {
             })}
           </div>
         ))}
+        </div>
         <div className="legend small muted">
           <span><span className="dot dot--in" /> inscrit</span>
           <span><span className="dot dot--maybe" /> j'y pense</span>
