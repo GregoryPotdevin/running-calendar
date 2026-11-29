@@ -50,6 +50,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [participations, setParticipations] = useState<Participation[]>([]);
   const [groupIdPref, setGroupIdPref] = useState<string>(() => localStorage.getItem('groupId') || DEFAULT_GROUP_ID);
   const [error, setError] = useState<string | null>(null);
+  /** statut tel que confirmé par le serveur (pas l'écriture locale en attente) */
+  const [serverStatus, setServerStatus] = useState<string | null>(null);
+  /** relance des abonnements après un refus d'accès (ex. activation pas encore propagée) */
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
     if (!firebaseConfigured) return;
@@ -70,8 +74,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const onErr = (e: Error) => setError(e.message);
     const u1 = onSnapshot(
       doc(db, 'users', user.uid),
+      { includeMetadataChanges: true },
       (s) => {
         setMe(s.exists() ? ({ id: s.id, ...s.data() } as Member) : null);
+        // une écriture locale (ex. rejoindre via invitation) n'est effective côté règles
+        // qu'une fois validée par le serveur : on attend cette confirmation
+        if (!s.metadata.hasPendingWrites) setServerStatus(s.exists() ? ((s.data().status as string) ?? null) : null);
         setMeLoaded(true);
       },
       onErr
@@ -87,7 +95,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     };
   }, [user]);
 
-  const isActive = me?.status === 'active';
+  const isActive = me?.status === 'active' && serverStatus === 'active';
   const isAdmin = isActive && me?.role === 'admin';
 
   // Groupes : lisibles dès qu'on est connecté
@@ -104,8 +112,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setParticipations([]);
       return;
     }
-    const onErr = (e: Error) => setError(e.message);
-    const u1 = onSnapshot(collection(db, 'users'), (s) => setAllMembers(s.docs.map((d) => ({ id: d.id, ...d.data() }) as Member)), onErr);
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    const onErr = (e: Error & { code?: string }) => {
+      if (e.code === 'permission-denied' && retry < 5) {
+        // droits pas encore propagés : on réessaie un peu plus tard, sans alarmer
+        retryTimer ??= setTimeout(() => setRetry((r) => r + 1), 1000 * (retry + 1));
+        return;
+      }
+      setError(e.code === 'permission-denied' ? "Accès refusé aux données du club. Recharge la page ; si ça persiste, préviens un admin." : e.message);
+    };
+    const ok = () => setError(null);
+    const u1 = onSnapshot(collection(db, 'users'), (s) => (ok(), setAllMembers(s.docs.map((d) => ({ id: d.id, ...d.data() }) as Member))), onErr);
     const u2 = onSnapshot(query(collection(db, 'races'), where('date', '>=', HISTORY_FROM)), (s) => setAllRaces(s.docs.map((d) => ({ id: d.id, ...d.data() }) as Race)), onErr);
     const u3 = onSnapshot(
       query(collection(db, 'participations'), where('raceDate', '>=', HISTORY_FROM)),
@@ -113,11 +130,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
       onErr
     );
     return () => {
+      clearTimeout(retryTimer);
       u1();
       u2();
       u3();
     };
-  }, [isActive]);
+  }, [isActive, retry]);
 
   const value = useMemo<AppState>(() => {
     const myGroups = me?.groupIds ?? [];
