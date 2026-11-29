@@ -69,7 +69,8 @@ export default function Programme() {
   const [scope, setScope] = usePersisted<Scope>('scope', 'club');
   const [dist, setDist] = usePersisted<DistanceFilter>('dist', 'all');
   const [showFree, setShowFree] = usePersisted<'1' | '0'>('showFree', '1');
-  const [weeks, setWeeks] = useState(14);
+  // 6 mois affichés par défaut (26 semaines), +3 mois à chaque clic
+  const [weeks, setWeeks] = useState(26);
   const [weeksBack, setWeeksBack] = useState(0);
   const scopeFilter = useScopeFilter(scope);
 

@@ -9,7 +9,7 @@ function GroupSwitcher() {
     return group ? (
       <span className="groupchip">
         <span className="groupchip__type">{group.type === 'club' ? 'CLUB' : 'GROUPE'}</span>
-        {group.name}
+        <span className="groupchip__name">{group.name}</span>
       </span>
     ) : null;
   }
@@ -54,7 +54,7 @@ export function Layout() {
           )}
           {me && (
             <NavLink to={`/membre/${me.id}`} className="topbar__me" aria-label="Mon profil">
-              {initials(me)}
+              <span>{initials(me)}</span>
             </NavLink>
           )}
         </div>
