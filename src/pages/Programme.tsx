@@ -1,10 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { EventCard } from '../components/EventCard';
 import { Spinner } from '../components/bits';
 import { useScopeFilter, type Scope } from '../data/hooks';
 import { useApp } from '../data/store';
-import { addDays, dayShort, isoWeek, MONTHS_SHORT, parseISODate, saturdayOnOrAfter, toISODate, todayISO, weekdayMon0 } from '../lib/dates';
+import { addDays, dayShort, isoWeek, MONTHS, MONTHS_SHORT, parseISODate, saturdayOnOrAfter, toISODate, todayISO, weekdayMon0 } from '../lib/dates';
 import { DISTANCE_FILTERS, matchesFilter, type DistanceFilter } from '../lib/distances';
 import { buildProgramme, type DayBlock } from '../lib/programme';
 
@@ -75,14 +75,52 @@ export default function Programme() {
   const scopeFilter = useScopeFilter(scope);
 
   const today = todayISO();
-  const rows = useMemo(() => {
+  const filtered = useMemo(() => races.filter((r) => matchesFilter(r, dist) && scopeFilter(r)), [races, dist, scopeFilter]);
+  const start = useMemo(() => {
     const t = parseISODate(today);
     // si on est le week-end, on part du samedi ; sinon d'aujourd'hui
-    const start = weekdayMon0(t) >= 5 ? saturdayOnOrAfter(t) : t;
+    return weekdayMon0(t) >= 5 ? saturdayOnOrAfter(t) : t;
+  }, [today]);
+  const rows = useMemo(() => {
     const from = toISODate(addDays(start, -7 * weeksBack));
-    const filtered = races.filter((r) => matchesFilter(r, dist) && scopeFilter(r));
     return buildProgramme(filtered, { from, weeks: weeks + weeksBack, today, showFreeWeekends: showFree === '1' });
-  }, [races, dist, scopeFilter, today, weeks, weeksBack, showFree]);
+  }, [filtered, start, today, weeks, weeksBack, showFree]);
+
+  // ---- Chargement progressif des mois suivants ----
+  // Borne : la dernière course (avec les filtres en cours) ; si on affiche les week-ends
+  // libres, au moins 12 mois. Sans borne, « week-ends libres » décoché chargerait à l'infini
+  // (des semaines vides n'ajoutent aucune ligne, le bas de liste resterait visible).
+  const shownUntil = toISODate(addDays(start, 7 * weeks));
+  const lastRaceDate = filtered.reduce((m, r) => (r.date > m ? r.date : m), '');
+  const horizon = showFree === '1' ? [lastRaceDate, toISODate(addDays(parseISODate(today), 365))].sort()[1] : lastRaceDate;
+  const hasMore = shownUntil < horizon;
+  const [loadingMore, setLoadingMore] = useState(false);
+  const sentinel = useRef<HTMLDivElement>(null);
+
+  const loadMore = useCallback(() => {
+    if (loadingMore || !hasMore) return;
+    setLoadingMore(true);
+    // laisse le spinner s'afficher, puis ajoute 3 mois
+    setTimeout(() => {
+      setWeeks((w) => w + 13);
+      setLoadingMore(false);
+    }, 250);
+  }, [loadingMore, hasMore]);
+
+  useEffect(() => {
+    const el = sentinel.current;
+    if (!el || !hasMore) return;
+    const io = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && loadMore(), { rootMargin: '0px 0px 600px 0px' });
+    io.observe(el);
+    // si le bas de liste est encore visible après un chargement (peu de lignes ajoutées),
+    // l'observer ne se redéclenche pas tout seul : on vérifie à la main (borné par hasMore)
+    if (!loadingMore && el.getBoundingClientRect().top < window.innerHeight + 600) loadMore();
+    return () => io.disconnect();
+  }, [hasMore, loadingMore, loadMore, weeks]);
+  const endLabel = (() => {
+    const d = parseISODate(lastRaceDate || today);
+    return `${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+  })();
 
   if (!isActive || !me) return <Spinner />;
 
@@ -169,9 +207,25 @@ export default function Programme() {
           );
         })}
       </div>
-      <button type="button" className="btn btn--outline btn--block" onClick={() => setWeeks((w) => w + 12)}>
-        Voir les 3 mois suivants
-      </button>
+      <div ref={sentinel} className="loadmore" aria-live="polite">
+        {loadingMore ? (
+          <Spinner label="Chargement des mois suivants…" />
+        ) : hasMore ? (
+          <button type="button" className="btn btn--outline btn--block" onClick={loadMore}>
+            Voir les mois suivants
+          </button>
+        ) : (
+          <div className="endofprog">
+            <strong>Fin du programme</strong>
+            <span className="muted small">
+              {lastRaceDate ? `Aucune course prévue après ${endLabel}${scope !== 'club' || dist !== 'all' ? ' avec ces filtres' : ''}.` : 'Aucune course à venir avec ces filtres.'}
+            </span>
+            <Link to="/ajouter" className="btn btn--dark">
+              + Ajouter une course
+            </Link>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
