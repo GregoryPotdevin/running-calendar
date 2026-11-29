@@ -21,9 +21,16 @@ function Gate() {
   if (!meLoaded) return <Spinner />;
   if (!me) return <Onboarding />;
   if (!isActive) return <Pending />;
+  const badGroups = !Array.isArray(me.groupIds);
   return (
     <Suspense fallback={<Spinner />}>
       {error && <p className="error banner" role="alert">{error}</p>}
+      {badGroups && (
+        <p className="error banner" role="alert">
+          Profil mal configuré : dans Firestore, le champ <code>groupIds</code> de <code>users/{me.id}</code> doit être de type <strong>array</strong> (tableau),
+          pas du texte. Sans ça, impossible d'ajouter une course.
+        </p>
+      )}
       <Routes>
         <Route element={<Layout />}>
           <Route index element={<Programme />} />

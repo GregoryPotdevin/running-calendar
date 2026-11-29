@@ -94,7 +94,14 @@ export default function RaceForm() {
         nav(`/course/${newId}`, { replace: true });
       }
     } catch (e2) {
-      setErr(e2 instanceof Error ? e2.message : String(e2));
+      const code = (e2 as { code?: string }).code;
+      setErr(
+        code === 'permission-denied'
+          ? "Enregistrement refusé : ton profil n'est pas rattaché à ce groupe (ou il est mal configuré). Préviens un admin du club."
+          : e2 instanceof Error
+            ? e2.message
+            : String(e2)
+      );
     } finally {
       setBusy(false);
     }
