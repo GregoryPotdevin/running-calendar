@@ -3,7 +3,7 @@ name: Déploiement Firebase
 # À chaque push sur main : build + mise en ligne (Hosting) + règles et index Firestore.
 # Configuration requise dans GitHub → Settings → Secrets and variables → Actions :
 #   Secret   FIREBASE_SERVICE_ACCOUNT  : clé JSON d'un compte de service (voir README)
-#   Variables VITE_FIREBASE_API_KEY, VITE_FIREBASE_AUTH_DOMAIN, VITE_FIREBASE_PROJECT_ID,
+#   Variables (ou Secrets) VITE_FIREBASE_API_KEY, VITE_FIREBASE_AUTH_DOMAIN, VITE_FIREBASE_PROJECT_ID,
 #             VITE_FIREBASE_STORAGE_BUCKET, VITE_FIREBASE_MESSAGING_SENDER_ID, VITE_FIREBASE_APP_ID
 #   (optionnel) VITE_DEFAULT_GROUP_ID
 
@@ -19,11 +19,30 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    if: ${{ vars.VITE_FIREBASE_PROJECT_ID != '' }}
-    environment:
-      name: production
-      url: https://${{ vars.VITE_FIREBASE_PROJECT_ID }}.web.app
+    # Les valeurs Firebase peuvent être rangées dans l'onglet Variables ou Secrets.
+    env:
+      VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY || secrets.VITE_FIREBASE_API_KEY }}
+      VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN || secrets.VITE_FIREBASE_AUTH_DOMAIN }}
+      VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID || secrets.VITE_FIREBASE_PROJECT_ID }}
+      VITE_FIREBASE_STORAGE_BUCKET: ${{ vars.VITE_FIREBASE_STORAGE_BUCKET || secrets.VITE_FIREBASE_STORAGE_BUCKET }}
+      VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ vars.VITE_FIREBASE_MESSAGING_SENDER_ID || secrets.VITE_FIREBASE_MESSAGING_SENDER_ID }}
+      VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID || secrets.VITE_FIREBASE_APP_ID }}
+      VITE_DEFAULT_GROUP_ID: ${{ vars.VITE_DEFAULT_GROUP_ID || secrets.VITE_DEFAULT_GROUP_ID }}
+      HAS_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
     steps:
+      - name: Vérification de la configuration
+        run: |
+          missing=""
+          for v in VITE_FIREBASE_API_KEY VITE_FIREBASE_AUTH_DOMAIN VITE_FIREBASE_PROJECT_ID VITE_FIREBASE_APP_ID; do
+            [ -z "${!v}" ] && missing="$missing $v"
+          done
+          [ "$HAS_SERVICE_ACCOUNT" != "true" ] && missing="$missing FIREBASE_SERVICE_ACCOUNT(secret)"
+          if [ -n "$missing" ]; then
+            echo "::error::Configuration manquante dans Settings → Secrets and variables → Actions (au niveau du dépôt) :$missing"
+            exit 1
+          fi
+          echo "Projet : $VITE_FIREBASE_PROJECT_ID → https://$VITE_FIREBASE_PROJECT_ID.web.app"
+
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
@@ -37,14 +56,6 @@ jobs:
 
       - name: Build
         run: npm run build
-        env:
-          VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
-          VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
-          VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
-          VITE_FIREBASE_STORAGE_BUCKET: ${{ vars.VITE_FIREBASE_STORAGE_BUCKET }}
-          VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ vars.VITE_FIREBASE_MESSAGING_SENDER_ID }}
-          VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
-          VITE_DEFAULT_GROUP_ID: ${{ vars.VITE_DEFAULT_GROUP_ID }}
 
       - name: Clé du compte de service
         run: printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
@@ -52,7 +63,7 @@ jobs:
           SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
 
       - name: Déploiement (site + règles + index)
-        run: npx firebase deploy --only hosting,firestore:rules,firestore:indexes --project "${{ vars.VITE_FIREBASE_PROJECT_ID }}" --non-interactive
+        run: npx firebase deploy --only hosting,firestore:rules,firestore:indexes --project "$VITE_FIREBASE_PROJECT_ID" --non-interactive
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
 
