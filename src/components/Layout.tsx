@@ -2,6 +2,7 @@ import { NavLink, Outlet, Link } from 'react-router-dom';
 import { useApp, initials } from '../data/store';
 import { Icon, Logo } from './Icon';
 import { ChronoPrompt } from './ChronoPrompt';
+import { ScrollManager } from './ScrollManager';
 
 function GroupSwitcher() {
   const { groups, groupId, setGroupId, group } = useApp();
@@ -40,6 +41,7 @@ export function Layout() {
   const { me, isAdmin } = useApp();
   return (
     <div className="app">
+      <ScrollManager />
       <header className="topbar">
         <div className="topbar__inner">
           <Link to="/" className="topbar__logo" aria-label="Programme">
