@@ -1555,6 +1555,11 @@
   margin: 8px 0 10px;
 }
 .mapbox {
+  /* contient les z-index de Leaflet (400–1000) : la carte ne passe plus
+     au-dessus de l'en-tête ni de la barre d'onglets */
+  position: relative;
+  z-index: 0;
+  isolation: isolate;
   height: 62vh;
   min-height: 360px;
   margin: 0 -16px;
