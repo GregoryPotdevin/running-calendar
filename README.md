@@ -16,26 +16,46 @@ Webapp mobile (installable sur l'écran d'accueil) pour centraliser qui, dans le
 React 19 + TypeScript + Vite, Firebase (Auth Google, Firestore, Hosting), CSS maison (variables dans `src/styles/tokens.css`), Leaflet + OpenStreetMap, [API Adresse](https://adresse.data.gouv.fr/api-doc/adresse) pour les villes (gratuite, sans clé), PWA (vite-plugin-pwa).
 Tout tient dans le plan gratuit Firebase (Spark) : pas de Cloud Functions.
 
-## Mise en route Firebase (une fois)
+## Mise en route (une fois)
 
-1. Sur <https://console.firebase.google.com>, crée un projet (Google Analytics inutile).
+### 1. Projet Firebase (console)
+
+1. Sur <https://console.firebase.google.com>, crée un projet (Google Analytics inutile). Reste sur le plan gratuit **Spark** : aucune carte bancaire n'est nécessaire.
 2. **Authentication → Sign-in method** : active **Google**.
-3. **Firestore Database** : crée la base (mode production, région `eur3` ou `europe-west`).
-4. **Paramètres du projet → Vos applications → Web (</>)** : enregistre une app et copie la config.
-5. En local :
-   ```bash
-   cp .env.example .env.local   # puis colle les valeurs de la config
-   npm install
-   npx firebase login
-   ```
-   Remplace `REMPLACER-PAR-ID-DU-PROJET` dans `.firebaserc` par l'ID du projet.
-6. Déploie les règles de sécurité et le site :
-   ```bash
-   npm run deploy
-   ```
-   L'app est en ligne sur `https://<id-du-projet>.web.app`.
+3. **Firestore Database** : crée la base en mode production, emplacement `eur3 (Europe)` (définitif).
+4. **Paramètres du projet → Vos applications → Web (`</>`)** : enregistre une app et garde le bloc `firebaseConfig` sous la main.
 
-### Créer le club et devenir admin
+### 2. Compte de service pour GitHub Actions
+
+Le déploiement se fait automatiquement depuis GitHub à chaque push sur `main`. Il a besoin d'une clé de compte de service :
+
+1. <https://console.cloud.google.com/iam-admin/serviceaccounts> → sélectionne le projet → **Créer un compte de service** (ex. `github-deploy`).
+2. Rôles à lui donner : **Administrateur Firebase** (`Firebase Admin`), **Consommateur Service Usage** (`Service Usage Consumer`) et **Lecteur des clés API** (`API Keys Viewer`).
+3. Ouvre le compte → onglet **Clés** → **Ajouter une clé → JSON**. Un fichier est téléchargé : ne le commite jamais et ne le partage pas.
+
+### 3. Réglages du dépôt GitHub
+
+**Settings → Secrets and variables → Actions** :
+
+- onglet **Secrets** → *New repository secret* : `FIREBASE_SERVICE_ACCOUNT` = tout le contenu du fichier JSON. Supprime ensuite le fichier de ton ordinateur.
+- onglet **Variables** → *New repository variable*, une par valeur de `firebaseConfig` :
+
+| Variable | Valeur de `firebaseConfig` |
+|---|---|
+| `VITE_FIREBASE_API_KEY` | `apiKey` |
+| `VITE_FIREBASE_AUTH_DOMAIN` | `authDomain` |
+| `VITE_FIREBASE_PROJECT_ID` | `projectId` |
+| `VITE_FIREBASE_STORAGE_BUCKET` | `storageBucket` |
+| `VITE_FIREBASE_MESSAGING_SENDER_ID` | `messagingSenderId` |
+| `VITE_FIREBASE_APP_ID` | `appId` |
+
+(Ces valeurs ne sont pas secrètes : elles finissent dans le code du site. La sécurité repose sur `firestore.rules`.)
+
+Ensuite, chaque push sur `main` lance **Actions → Déploiement Firebase** (relançable à la main via *Run workflow*). L'app est en ligne sur `https://<id-du-projet>.web.app`. Chaque PR lance la **CI** : TypeScript, tests, tests des règles dans l'émulateur et build.
+
+Déployer depuis son ordinateur reste possible : `.env.local` (copie de `.env.example`), ID du projet dans `.firebaserc`, `npx firebase login` puis `npm run deploy`.
+
+### 4. Créer le club et devenir admin
 
 Les comptes sont « en attente » tant qu'ils n'ont pas été validés. Pour le tout premier admin, il faut passer par la console :
 
