@@ -90,7 +90,9 @@ service cloud.firestore {
           && d.full is bool
           && d.groupIds is list && d.groupIds.size() > 0 && d.groupIds.size() <= 20
           && optStr(d, 'url', 500)
-          && optStr(d, 'startTime', 5);
+          && optStr(d, 'startTime', 5)
+          && optStr(d, 'country', 60)
+          && optStr(d, 'countryCode', 2);
       }
 
       allow read: if isActive();

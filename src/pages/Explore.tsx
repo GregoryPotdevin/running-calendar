@@ -9,6 +9,7 @@ import { matchesFilter, type DistanceFilter } from '../lib/distances';
 import { distanceKm } from '../lib/geo';
 import { normalizeCity } from '../lib/programme';
 import type { Race } from '../lib/types';
+import { placeLabel } from '../lib/geo';
 import { DistanceChips } from './Programme';
 
 const RaceMap = lazy(() => import('../components/RaceMap'));
@@ -33,7 +34,7 @@ export default function Explore() {
       .filter((r) => r.date >= from && (!to || r.date <= to))
       .filter((r) => matchesFilter(r, dist))
       .filter((r) => !weekendsOnly || isWeekend(parseISODate(r.date)))
-      .filter((r) => !nq || normalizeCity(`${r.name} ${r.city}`).includes(nq))
+      .filter((r) => !nq || normalizeCity(`${r.name} ${r.city} ${r.country ?? ''}`).includes(nq))
       .filter((r) => !center || (r.lat != null && r.lng != null && distanceKm(center, { lat: r.lat, lng: r.lng }) <= radius))
       .sort((a, b) => a.date.localeCompare(b.date));
   }, [allRaces, from, to, dist, weekendsOnly, q, center, radius]);
@@ -134,7 +135,7 @@ export default function Explore() {
                     <DistanceBadge race={r} size="sm" /> <strong>{r.name}</strong>
                   </span>
                   <span className="muted small">
-                    {r.city}
+                    {placeLabel(r)}
                     {center && r.lat != null && r.lng != null ? ` · ${Math.round(distanceKm(center, { lat: r.lat, lng: r.lng }))} km` : ''}
                   </span>
                   <span className="small strong">{clubLine(r)}</span>

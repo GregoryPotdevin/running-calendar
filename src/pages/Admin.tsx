@@ -93,7 +93,12 @@ function MemberRow({ m, groupId }: { m: Member; groupId: string }) {
           )}
           <details className="menu">
             <summary aria-label={`Plus d'actions pour ${fullName(m)}`}>···</summary>
-            <div className="menu__list">
+            <div
+              className="menu__list"
+              onClick={(e) => {
+                if ((e.target as Element).closest('button')) (e.currentTarget.closest('details') as HTMLDetailsElement).open = false;
+              }}
+            >
               {m.groupIds.includes(groupId) && <button onClick={() => adminRemoveFromGroup(m.id, groupId)}>Retirer du groupe</button>}
               {m.role === 'admin' ? (
                 <button onClick={() => adminSetRole(m.id, 'member')}>Retirer les droits admin</button>

@@ -3,6 +3,7 @@ import { useApp, initials } from '../data/store';
 import { Icon, Logo } from './Icon';
 import { ChronoPrompt } from './ChronoPrompt';
 import { ScrollManager } from './ScrollManager';
+import { useCloseMenus } from './useCloseMenus';
 
 function GroupSwitcher() {
   const { groups, groupId, setGroupId, group } = useApp();
@@ -39,6 +40,7 @@ const tabs = [
 
 export function Layout() {
   const { me, isAdmin } = useApp();
+  useCloseMenus();
   return (
     <div className="app">
       <ScrollManager />

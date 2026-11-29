@@ -40,6 +40,9 @@ export interface Race {
   elevation?: number | null;
   hyroxFormat?: HyroxFormat | null;
   city: string;
+  /** pays (libellé) et code ISO — absents sur les anciennes courses = France */
+  country?: string | null;
+  countryCode?: string | null;
   postcode?: string | null;
   lat?: number | null;
   lng?: number | null;

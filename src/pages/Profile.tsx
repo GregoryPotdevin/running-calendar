@@ -9,6 +9,7 @@ import { fullName, useApp } from '../data/store';
 import { formatDuration, MONTHS_SHORT, parseISODate, todayISO } from '../lib/dates';
 import { distanceCategory } from '../lib/distances';
 import type { Participation, Race } from '../lib/types';
+import { placeLabel } from '../lib/geo';
 
 const PR_CATS = [
   { id: '5k', label: '5K' },
@@ -135,7 +136,7 @@ export default function Profile() {
                   <span className="minirace__text">
                     <strong>{r.name}</strong>
                     <span className="muted small">
-                      <DistanceBadge race={r} size="sm" /> {r.city}
+                      <DistanceBadge race={r} size="sm" /> {placeLabel(r)}
                     </span>
                   </span>
                   <StatusPill status={p.status} />
@@ -169,7 +170,7 @@ export default function Profile() {
                     {d.getDate()} {MONTHS_SHORT[d.getMonth()]}
                   </span>
                   <Link to={`/course/${r.id}`}>
-                    {r.name} <span className="muted small">· {r.city}</span>
+                    {r.name} <span className="muted small">· {placeLabel(r)}</span>
                   </Link>
                   <span className="mono">{p.timeSeconds ? formatDuration(p.timeSeconds) : p.chronoPrompt === 'dnr' ? 'non couru' : <span className="muted">—</span>}</span>
                 </li>

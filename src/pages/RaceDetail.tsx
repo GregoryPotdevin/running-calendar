@@ -13,6 +13,7 @@ import { fullName, shortName, useApp } from '../data/store';
 import { formatDuration, formatLong, formatPace, formatShort, isRaceOver, relativeLabel } from '../lib/dates';
 import { kindLabel, longDistanceLabel } from '../lib/distances';
 import type { Message, Participation } from '../lib/types';
+import { isAbroad, placeLabel } from '../lib/geo';
 
 function PeopleList({ parts, dashed }: { parts: Participation[]; dashed?: boolean }) {
   const { memberById, priv } = useApp();
@@ -162,7 +163,7 @@ export default function RaceDetail() {
             </div>
             <h1 className="display display--hero">{race.name}</h1>
             <div className="hero__meta">
-              {race.city}
+              {placeLabel(race)}
               {race.startTime ? ` · départ ${race.startTime}` : ''}
             </div>
           </div>
@@ -235,7 +236,7 @@ export default function RaceDetail() {
             <dt>Date</dt>
             <dd>{formatLong(race.date)}</dd>
             <dt>Lieu</dt>
-            <dd>{race.city}{race.postcode ? ` (${race.postcode.slice(0, 2)})` : ''}</dd>
+            <dd>{placeLabel(race)}{!isAbroad(race) && race.postcode ? ` (${race.postcode.slice(0, 2)})` : ''}</dd>
             <dt>Épreuve</dt>
             <dd>{longDistanceLabel(race)}</dd>
             {race.url && (

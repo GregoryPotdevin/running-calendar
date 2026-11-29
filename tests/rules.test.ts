@@ -160,6 +160,8 @@ describe('courses & participations', () => {
   it("un membre crée une course dans son groupe, pas dans un autre", async () => {
     const db = as('alice');
     await assertSucceeds(setDoc(doc(db, 'races', 'r3'), race('alice')));
+    await assertSucceeds(setDoc(doc(db, 'races', 'r3b'), race('alice', { city: 'Barcelone', country: 'Espagne', countryCode: 'ES' })));
+    await assertFails(setDoc(doc(db, 'races', 'r3c'), race('alice', { countryCode: 'ESP-trop-long' })));
     await assertFails(setDoc(doc(db, 'races', 'r4'), race('alice', { groupIds: ['autre-groupe'] })));
     await assertFails(setDoc(doc(db, 'races', 'r5'), race('admin')));
   });

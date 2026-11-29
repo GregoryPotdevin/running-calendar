@@ -3,6 +3,7 @@ import { saveTime, setChronoPrompt } from '../data/api';
 import { useApp } from '../data/store';
 import { formatDuration, formatPace, formatShort, isRaceOver } from '../lib/dates';
 import type { Race } from '../lib/types';
+import { placeLabel } from '../lib/geo';
 import { DistanceBadge } from './bits';
 
 export function TimeInputs({ value, onChange }: { value: { h: string; m: string; s: string }; onChange: (v: { h: string; m: string; s: string }) => void }) {
@@ -131,7 +132,7 @@ export function ChronoPrompt() {
         <div>
           <strong>{race.name}</strong>
           <div className="muted small">
-            {race.city} · {formatShort(race.date)}
+            {placeLabel(race)} · {formatShort(race.date)}
           </div>
         </div>
       </div>

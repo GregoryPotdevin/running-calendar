@@ -6,6 +6,7 @@ import type { Race } from '../lib/types';
 import { AvatarStack, DistanceBadge, FullStamp, StatusPill } from './bits';
 import { Icon } from './Icon';
 import { whatsappUrl, shareText } from '../lib/share';
+import { placeLabel } from '../lib/geo';
 
 function Counts({ race }: { race: Race }) {
   const s = useRaceStats()(race.id);
@@ -57,7 +58,7 @@ export function EventCard({ event, showDate = true }: { event: EventGroup; showD
           <span className="race__text">
             <span className="race__name">{r.name}</span>
             <span className="race__meta">
-              <Icon name="pin" size={14} /> {r.city}
+              <Icon name="pin" size={14} /> {placeLabel(r)}
               {showDate && ` · ${formatShort(r.date)}`}
               {r.startTime ? ` · ${r.startTime}` : ''}
             </span>
