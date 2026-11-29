@@ -1584,6 +1584,33 @@
 .pin--hyrox {
   background: var(--hyrox);
 }
+.cluster {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #fff;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 18px;
+  border: 3px solid #fff;
+  box-shadow: 0 2px 8px rgba(15, 27, 45, 0.35);
+  cursor: pointer;
+}
+/* animation d'ouverture/fermeture des groupes (classes posées par leaflet.markercluster) */
+.leaflet-cluster-anim .leaflet-marker-icon,
+.leaflet-cluster-anim .leaflet-marker-shadow {
+  transition: transform 0.3s ease-out, opacity 0.3s ease-in;
+}
+.leaflet-cluster-spider-leg {
+  transition: stroke-dashoffset 0.3s ease-out, stroke-opacity 0.3s ease-in;
+}
+.cluster--mine {
+  box-shadow: 0 0 0 3px var(--track), 0 2px 8px rgba(15, 27, 45, 0.35);
+}
 .pin--none {
   background: #fff;
   color: var(--ink);
