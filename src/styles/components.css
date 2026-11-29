@@ -847,6 +847,34 @@
   padding: 8px 8px 10px;
   border-bottom: 1px solid var(--line);
 }
+.mgrid {
+  touch-action: pan-y; /* le défilement vertical reste natif, l'horizontal est pour nous */
+  overflow: hidden;
+}
+.mgrid__weeks--from-right {
+  animation: mgrid-in-right 0.22s ease-out;
+}
+.mgrid__weeks--from-left {
+  animation: mgrid-in-left 0.22s ease-out;
+}
+@keyframes mgrid-in-right {
+  from {
+    transform: translateX(24px);
+    opacity: 0.3;
+  }
+}
+@keyframes mgrid-in-left {
+  from {
+    transform: translateX(-24px);
+    opacity: 0.3;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mgrid__weeks--from-right,
+  .mgrid__weeks--from-left {
+    animation: none;
+  }
+}
 .mgrid__row {
   display: grid;
   grid-template-columns: 1fr 1fr 1fr 1fr 1fr 1.5fr 1.5fr;
