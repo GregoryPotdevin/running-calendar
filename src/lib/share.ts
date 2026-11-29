@@ -1,6 +1,7 @@
 import { formatLong } from './dates';
 import { longDistanceLabel } from './distances';
 import type { Race } from './types';
+import { placeLabel } from './geo';
 
 export function raceUrl(raceId: string): string {
   return `${window.location.origin}/course/${raceId}`;
@@ -10,7 +11,7 @@ export function shareText(race: Race, extra?: string): string {
   const lines = [
     `🏃 ${race.name} — ${longDistanceLabel(race)}`,
     `📅 ${formatLong(race.date)}${race.startTime ? ` · ${race.startTime}` : ''}`,
-    `📍 ${race.city}`
+    `📍 ${placeLabel(race)}`
   ];
   if (race.full) lines.push('⚠️ Complet');
   if (extra) lines.push(extra);
@@ -45,7 +46,7 @@ export function icsForRace(race: Race): string {
     `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '')}`,
     ...when,
     `SUMMARY:${esc(`${race.name} (${longDistanceLabel(race)})`)}`,
-    `LOCATION:${esc(race.city)}`,
+    `LOCATION:${esc(placeLabel(race))}`,
     `URL:${raceUrl(race.id)}`,
     'END:VEVENT',
     'END:VCALENDAR'

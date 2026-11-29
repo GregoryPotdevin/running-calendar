@@ -9,6 +9,7 @@ import { formatShort, todayISO } from '../lib/dates';
 import { ROAD_PRESETS } from '../lib/distances';
 import { normalizeCity } from '../lib/programme';
 import type { HyroxFormat, ParticipationStatus, Race, RaceKind } from '../lib/types';
+import { placeLabel } from '../lib/geo';
 
 function similarity(a: string, b: string) {
   const ta = new Set(normalizeCity(a).split(' ').filter((w) => w.length > 2));
@@ -36,6 +37,8 @@ export default function RaceForm() {
   const [date, setDate] = useState(editing?.date ?? params.get('date') ?? '');
   const [startTime, setStartTime] = useState(editing?.startTime ?? '');
   const [city, setCity] = useState(editing?.city ?? '');
+  const [country, setCountry] = useState(editing?.country ?? 'France');
+  const [countryCode, setCountryCode] = useState<string | null>(editing?.countryCode ?? (editing ? null : 'FR'));
   const [geo, setGeo] = useState<{ lat: number; lng: number; postcode: string } | null>(
     editing?.lat && editing.lng ? { lat: editing.lat, lng: editing.lng, postcode: editing.postcode ?? '' } : null
   );
@@ -75,6 +78,8 @@ export default function RaceForm() {
       elevation: kind === 'trail' && elevation ? Number(elevation) : null,
       hyroxFormat: kind === 'hyrox' ? hyrox : null,
       city: city.trim(),
+      country: country.trim() || 'France',
+      countryCode: countryCode ?? (/^france$/i.test(country.trim()) || !country.trim() ? 'FR' : null),
       postcode: geo?.postcode ?? null,
       lat: geo?.lat ?? null,
       lng: geo?.lng ?? null,
@@ -126,7 +131,7 @@ export default function RaceForm() {
             <strong>Elle existe peut-être déjà :</strong>
             {dupes.map((r) => (
               <Link key={r.id} to={`/course/${r.id}`}>
-                <DistanceBadge race={r} size="sm" /> {r.name} — {r.city}, {formatShort(r.date)} →
+                <DistanceBadge race={r} size="sm" /> {r.name} — {placeLabel(r)}, {formatShort(r.date)} →
               </Link>
             ))}
             <span className="small muted">Même lieu et même date mais autre distance ? Ajoute-la : elles seront regroupées sur une seule carte.</span>
@@ -213,10 +218,28 @@ export default function RaceForm() {
           }}
           onPick={(c) => {
             setCity(c.city);
+            setCountry(c.country);
+            setCountryCode(c.countryCode);
             setGeo({ lat: c.lat, lng: c.lng, postcode: c.postcode });
           }}
         />
-        <p className="hint">{geo ? `✓ Placée sur la carte (${geo.postcode})` : 'Choisis la ville dans la liste pour la placer sur la carte.'}</p>
+        <p className="hint">
+          {geo
+            ? `✓ Placée sur la carte${countryCode === 'FR' ? (geo.postcode ? ` (${geo.postcode})` : '') : ` · ${country}`}`
+            : 'Choisis la ville dans la liste pour la placer sur la carte (France et étranger).'}
+        </p>
+        <div className="field">
+          <label htmlFor="country">Pays</label>
+          <input
+            id="country"
+            value={country}
+            maxLength={60}
+            onChange={(e) => {
+              setCountry(e.target.value);
+              setCountryCode(null);
+            }}
+          />
+        </div>
 
         <details className="card more">
           <summary>Plus d'infos (facultatif)</summary>

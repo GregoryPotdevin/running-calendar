@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildProgramme, groupEvents } from './programme';
 import { badgeLabel } from './distances';
+import { placeLabel } from './geo';
 import { isoWeek, parseISODate, saturdayOnOrAfter, toISODate } from './dates';
 import type { Race } from './types';
 
@@ -77,5 +78,22 @@ describe('utilitaires', () => {
     expect(toISODate(saturdayOnOrAfter(parseISODate('2026-11-29')))).toBe('2026-11-28');
     expect(toISODate(saturdayOnOrAfter(parseISODate('2026-12-02')))).toBe('2026-12-05');
     expect(isoWeek(parseISODate('2026-12-06'))).toBe(49);
+  });
+});
+
+describe('pays', () => {
+  it('affiche le pays seulement hors de France', () => {
+    expect(placeLabel({ city: 'Versailles', country: null, countryCode: null })).toBe('Versailles');
+    expect(placeLabel({ city: 'Lyon', country: 'France', countryCode: 'FR' })).toBe('Lyon');
+    expect(placeLabel({ city: 'Barcelone', country: 'Espagne', countryCode: 'ES' })).toBe('Barcelone, Espagne');
+    expect(placeLabel({ city: 'Bruges', country: 'Belgique', countryCode: null })).toBe('Bruges, Belgique');
+  });
+  it('ne fusionne pas deux villes homonymes de pays différents', () => {
+    const g = groupEvents([
+      race({ id: 'a', date: '2027-05-01', city: 'Valence', countryCode: 'FR', country: 'France' }),
+      race({ id: 'b', date: '2027-05-01', city: 'Valence', countryCode: 'ES', country: 'Espagne' })
+    ]);
+    expect(g).toHaveLength(2);
+    expect(g.map((e) => e.city).sort()).toEqual(['Valence', 'Valence, Espagne']);
   });
 });

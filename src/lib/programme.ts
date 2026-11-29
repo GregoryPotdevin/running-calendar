@@ -1,6 +1,7 @@
 import { addDays, parseISODate, toISODate, weekdayMon0, MONTHS } from './dates';
 import { distanceSortKey } from './distances';
 import type { Race } from './types';
+import { placeLabel } from './geo';
 
 /** Plusieurs courses le même jour au même endroit (ex. Semi + Marathon de Deauville) → une carte fusionnée. */
 export interface EventGroup {
@@ -34,8 +35,8 @@ export function normalizeCity(city: string): string {
 export function groupEvents(races: Race[]): EventGroup[] {
   const map = new Map<string, EventGroup>();
   for (const r of races) {
-    const key = `${r.date}|${normalizeCity(r.city)}`;
-    const g = map.get(key) ?? { key, date: r.date, city: r.city, races: [] };
+    const key = `${r.date}|${normalizeCity(r.city)}|${(r.countryCode ?? 'FR').toUpperCase()}`;
+    const g = map.get(key) ?? { key, date: r.date, city: placeLabel(r), races: [] };
     g.races.push(r);
     map.set(key, g);
   }

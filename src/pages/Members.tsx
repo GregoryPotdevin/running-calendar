@@ -7,6 +7,7 @@ import { formatShort, todayISO } from '../lib/dates';
 import { badgeLabel } from '../lib/distances';
 import type { Member } from '../lib/types';
 import { normalizeCity } from '../lib/programme';
+import { placeLabel } from '../lib/geo';
 
 export default function Members() {
   const { members, priv, user, participations, raceById, group } = useApp();
@@ -48,7 +49,7 @@ export default function Members() {
           </strong>
           <span className="muted small">
             {next
-              ? `${info!.count} à venir · prochaine : ${badgeLabel(next)} ${next.city}, ${formatShort(next.date)}`
+              ? `${info!.count} à venir · prochaine : ${badgeLabel(next)} ${placeLabel(next)}, ${formatShort(next.date)}`
               : info?.maybe
                 ? `Rien de confirmé · ${info.maybe} envie${info.maybe > 1 ? 's' : ''}`
                 : 'Rien de prévu'}

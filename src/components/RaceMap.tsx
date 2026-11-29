@@ -7,6 +7,7 @@ import { useRaceStats } from '../data/hooks';
 import { formatShort } from '../lib/dates';
 import { badgeLabel } from '../lib/distances';
 import type { Race } from '../lib/types';
+import { placeLabel } from '../lib/geo';
 
 const FRANCE: [number, number] = [48.8, 2.1];
 
@@ -45,7 +46,7 @@ export default function RaceMap({ races, center }: { races: Race[]; center: { la
               <Popup>
                 <strong>{r.name}</strong>
                 <br />
-                {formatShort(r.date)} · {r.city}
+                {formatShort(r.date)} · {placeLabel(r)}
                 <br />
                 {n} inscrit{n > 1 ? 's' : ''} · {s.interested.length} y pense{s.interested.length > 1 ? 'nt' : ''}
                 <br />

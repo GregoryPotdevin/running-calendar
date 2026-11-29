@@ -56,7 +56,7 @@ export function CityInput({
       {open && results.length > 0 && (
         <ul className="combo__list" id={`${id}-list`} role="listbox">
           {results.map((r) => (
-            <li key={`${r.city}-${r.postcode}`} role="option" aria-selected={false}>
+            <li key={`${r.city}-${r.countryCode}-${r.postcode}-${r.context}`} role="option" aria-selected={false}>
               <button
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
@@ -65,7 +65,10 @@ export function CityInput({
                   setOpen(false);
                 }}
               >
-                <strong>{r.city}</strong> <span className="muted">{r.postcode} · {r.context}</span>
+                <strong>{r.city}</strong>{' '}
+                <span className="muted">
+                  {r.countryCode === 'FR' ? [r.postcode, r.context].filter(Boolean).join(' · ') : [r.context, r.country].filter(Boolean).join(' · ')}
+                </span>
               </button>
             </li>
           ))}
