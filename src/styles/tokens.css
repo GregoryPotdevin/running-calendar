@@ -1,0 +1,47 @@
+/*
+ * Charte « Allure » — jetons de design.
+ * Tout le style de l'app passe par ces variables : pour changer de thème,
+ * il suffit de redéfinir ce bloc (ex. :root[data-theme='autre'] { … }).
+ */
+:root {
+  /* Couleurs */
+  --ink: #0f1b2d;            /* encre : texte, en-têtes, dossards route */
+  --ink-2: #1c2b40;          /* encre claire (surfaces sur fond sombre) */
+  --ink-line: #33445c;
+  --ink-text-soft: #b9c3d1;  /* texte secondaire sur fond encre */
+  --track: #c8401a;          /* orange piste : inscrit, CTA (AA sur blanc) */
+  --track-bright: #e8613a;   /* orange vif : logo, anneau favori (décor) */
+  --track-soft: #fbe7df;
+  --track-deep: #8f2c10;
+  --chalk: #f3f4f0;          /* fond */
+  --card: #ffffff;
+  --line: #d5d9cf;
+  --line-soft: #e3e6de;
+  --line-strong: #c4c9be;
+  --muted: #4e5869;          /* texte secondaire (AA) */
+  --trail: #2f6b3e;
+  --hyrox: #5b3fc4;
+  --fav: #e0a100;
+  --fav-text: #8a6400;
+  --wa: #1a7f4b;             /* bouton WhatsApp (assombri pour le contraste) */
+  --warn-bg: #fff4d6;
+  --warn-line: #e8c766;
+  --danger: #b3261e;
+
+  /* Typo */
+  --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --font-body: 'Barlow', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  /* Formes */
+  --r-bib: 6px;
+  --r-field: 10px;
+  --r-card: 12px;
+  --r-sheet: 20px;
+  --tap: 44px;
+
+  /* Mise en page */
+  --page-max: 720px;
+  --tabbar-h: 68px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}

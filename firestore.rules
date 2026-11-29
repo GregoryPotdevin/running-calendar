@@ -1,0 +1,146 @@
+rules_version = '2';
+
+// Modèle de sécurité
+// - Un compte Google connecté crée son profil "pending" (prénom / nom uniquement).
+// - Il devient "active" soit via un lien d'invitation valide, soit validé par un admin.
+// - Seuls les comptes "active" lisent les données du club. Un compte "disabled" ne voit plus rien.
+// - L'e-mail est stocké à part (userPrivate), lisible uniquement par la personne et les admins.
+// - Les admins (role == 'admin') peuvent tout modérer : membres, courses, chronos, messages.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function userPath(uid) { return /databases/$(database)/documents/users/$(uid); }
+    function hasProfile() { return signedIn() && exists(userPath(request.auth.uid)); }
+    function me() { return get(userPath(request.auth.uid)).data; }
+    function isActive() { return hasProfile() && me().status == 'active'; }
+    function isAdmin() { return isActive() && me().role == 'admin'; }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    function onlyChanged(keys) { return changed().hasOnly(keys); }
+    function str(v, min, max) { return v is string && v.size() >= min && v.size() <= max; }
+    function optStr(d, k, max) { return !(k in d) || d[k] == null || str(d[k], 0, max); }
+
+    // ---------- Profils publics (prénom / nom) ----------
+    match /users/{uid} {
+      function validNames(d) { return str(d.firstName, 1, 40) && str(d.lastName, 1, 40); }
+
+      // Rejoindre un groupe grâce à une invitation (doc groups/{gid}/joins/{uid} créé dans le même batch)
+      function selfJoin() {
+        let added = request.resource.data.groupIds.removeAll(resource.data.groupIds);
+        return onlyChanged(['groupIds', 'status', 'updatedAt'])
+          && added.size() == 1
+          && request.resource.data.groupIds.size() == resource.data.groupIds.size() + 1
+          && resource.data.status in ['pending', 'active']
+          && request.resource.data.status == 'active'
+          && existsAfter(/databases/$(database)/documents/groups/$(added[0])/joins/$(uid));
+      }
+
+      allow read: if isActive() || (signedIn() && request.auth.uid == uid);
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['firstName', 'lastName', 'groupIds', 'status', 'role', 'createdAt'])
+        && validNames(request.resource.data)
+        && request.resource.data.groupIds == []
+        && request.resource.data.status == 'pending'
+        && request.resource.data.role == 'member';
+      allow update: if isAdmin()
+        || (signedIn() && request.auth.uid == uid && resource.data.status != 'disabled' && (
+              (onlyChanged(['firstName', 'lastName', 'updatedAt']) && validNames(request.resource.data))
+              || selfJoin()
+           ));
+      allow delete: if isAdmin();
+    }
+
+    // ---------- Données privées (e-mail, favoris) ----------
+    match /userPrivate/{uid} {
+      allow read: if (signedIn() && request.auth.uid == uid) || isAdmin();
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['email', 'favorites'])
+        && request.resource.data.favorites is list
+        && request.resource.data.favorites.size() <= 500
+        && (!('email' in request.resource.data) || request.resource.data.email == null || request.resource.data.email == request.auth.token.email);
+      allow delete: if isAdmin();
+    }
+
+    // ---------- Groupes ----------
+    match /groups/{gid} {
+      allow read: if hasProfile();
+      allow write: if isAdmin()
+        && (request.resource == null || (str(request.resource.data.name, 1, 80) && request.resource.data.type in ['club', 'other']));
+
+      match /invites/{code} {
+        allow read, write: if isAdmin();
+      }
+      match /joins/{uid} {
+        allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+        allow create: if signedIn() && request.auth.uid == uid
+          && exists(/databases/$(database)/documents/groups/$(gid)/invites/$(request.resource.data.code));
+        allow delete: if isAdmin();
+      }
+    }
+
+    // ---------- Courses ----------
+    match /races/{raceId} {
+      function validRace(d) {
+        return str(d.name, 2, 120)
+          && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && d.kind in ['road', 'trail', 'hyrox']
+          && (d.distanceKm == null || (d.distanceKm is number && d.distanceKm > 0 && d.distanceKm < 1000))
+          && str(d.city, 1, 80)
+          && d.full is bool
+          && d.groupIds is list && d.groupIds.size() > 0 && d.groupIds.size() <= 20
+          && optStr(d, 'url', 500)
+          && optStr(d, 'startTime', 5);
+      }
+
+      allow read: if isActive();
+      allow create: if isActive()
+        && request.resource.data.createdBy == request.auth.uid
+        && me().groupIds.hasAll(request.resource.data.groupIds)
+        && validRace(request.resource.data);
+      allow update: if isAdmin()
+        // l'auteur modifie sa course
+        || (isActive() && resource.data.createdBy == request.auth.uid
+            && request.resource.data.createdBy == resource.data.createdBy
+            && request.resource.data.createdByName == resource.data.createdByName
+            && validRace(request.resource.data))
+        // n'importe quel membre peut signaler « complet »
+        || (isActive() && onlyChanged(['full', 'fullUpdatedBy', 'fullUpdatedAt'])
+            && request.resource.data.full is bool
+            && request.resource.data.fullUpdatedBy == request.auth.uid)
+        // ajouter une course existante au programme d'un de ses groupes
+        || (isActive() && onlyChanged(['groupIds'])
+            && request.resource.data.groupIds.hasAll(resource.data.groupIds)
+            && me().groupIds.hasAll(request.resource.data.groupIds.removeAll(resource.data.groupIds)));
+      allow delete: if isAdmin() || (isActive() && resource.data.createdBy == request.auth.uid);
+
+      match /messages/{mid} {
+        allow read: if isActive();
+        allow create: if isActive()
+          && request.resource.data.authorUid == request.auth.uid
+          && str(request.resource.data.text, 1, 1000)
+          && str(request.resource.data.authorName, 1, 60);
+        allow delete: if isAdmin() || (isActive() && resource.data.authorUid == request.auth.uid);
+      }
+    }
+
+    // ---------- Participations (inscrit / j'y pense / chrono) ----------
+    match /participations/{pid} {
+      function validPart(d) {
+        return d.status in ['registered', 'interested']
+          && (!('timeSeconds' in d) || d.timeSeconds == null || (d.timeSeconds is int && d.timeSeconds > 0 && d.timeSeconds < 172800))
+          && (!('chronoPrompt' in d) || d.chronoPrompt == null || d.chronoPrompt in ['done', 'skipped', 'dnr']);
+      }
+      function mine(d) { return d.uid == request.auth.uid && pid == d.raceId + '_' + request.auth.uid; }
+
+      allow read: if isActive();
+      allow create: if isActive() && mine(request.resource.data) && validPart(request.resource.data);
+      allow update: if (isActive() && mine(resource.data)
+                        && request.resource.data.uid == resource.data.uid
+                        && request.resource.data.raceId == resource.data.raceId
+                        && validPart(request.resource.data))
+                    || isAdmin();
+      allow delete: if (isActive() && resource.data.uid == request.auth.uid) || isAdmin();
+    }
+  }
+}
