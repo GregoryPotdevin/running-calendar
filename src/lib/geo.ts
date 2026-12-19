@@ -70,14 +70,33 @@ export async function searchCities(q: string, signal?: AbortSignal): Promise<Cit
   // si l'API française répond, Photon ne sert qu'à l'étranger ; sinon on garde tout
   const abroad = frList.length || fr.status === 'fulfilled' ? worldList.filter((r) => r.countryCode !== 'FR') : worldList;
   const seen = new Set<string>();
-  return [...frList, ...abroad]
-    .filter((r) => {
-      const k = `${r.city.toLowerCase()}|${r.countryCode}|${r.context.toLowerCase()}`;
-      if (seen.has(k)) return false;
-      seen.add(k);
-      return true;
-    })
+  const unique = [...frList, ...abroad].filter((r) => {
+    const k = `${r.city.toLowerCase()}|${r.countryCode}|${r.context.toLowerCase()}`;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+  // pertinence : nom identique à la saisie, puis commençant par la saisie, puis le reste ;
+  // à pertinence égale, l'ordre d'origine (France d'abord) est conservé
+  const nq = normalize(q);
+  const rank = (r: CityResult) => {
+    const n = normalize(r.city);
+    return n === nq ? 0 : n.startsWith(nq) ? 1 : 2;
+  };
+  return unique
+    .map((r, i) => ({ r, i, k: rank(r) }))
+    .sort((a, b) => a.k - b.k || a.i - b.i)
+    .map((x) => x.r)
     .slice(0, 8);
+}
+
+function normalize(s: string): string {
+  return s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
 }
 
 export function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
