@@ -1369,6 +1369,11 @@
   position: relative;
 }
 .combo__list {
+  /* hauteur bornée : la liste défile dans son cadre au lieu de passer sous le clavier */
+  max-height: min(50vh, 320px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   position: absolute;
   z-index: 40;
   top: 100%;
@@ -1390,6 +1395,11 @@
   background: transparent;
   padding: 6px 10px;
   border-radius: 6px;
+}
+.combo__status {
+  padding: 10px;
+  font-size: 14px;
+  color: var(--muted);
 }
 .combo__list button:hover {
   background: var(--chalk);
